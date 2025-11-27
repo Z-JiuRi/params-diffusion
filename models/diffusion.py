@@ -267,15 +267,7 @@ class DiffusionModel(nn.Module):
         # 计算MSE损失
         loss = self.loss_fn(model_output, target)
         
-        # 记录指标
-        metrics = {
-            'loss': loss.item(),
-            'mse': F.mse_loss(model_output, target).item(),
-            'mae': F.l1_loss(model_output, target).item(),
-            # 'cosine_similarity': cosine_similarity(model_output, target).item()
-        }
-        
-        return loss, metrics
+        return loss
     
     @torch.no_grad()
     def sample(

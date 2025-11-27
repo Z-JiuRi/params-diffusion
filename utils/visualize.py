@@ -17,8 +17,8 @@ def setup_global_fonts():
     """设置全局中文字体和英文字体"""
     
     # 字体文件路径配置
-    chinese_font_path = os.path.expanduser('/home/zxd/zxd/.envs/SongTi.ttf')
-    english_font_path = os.path.expanduser('/home/zxd/zxd/.envs/TimesNewRoman.ttf')
+    chinese_font_path = os.path.expanduser('~/zxd/.envs/SongTi.ttf')
+    english_font_path = os.path.expanduser('~/zxd/.envs/TimesNewRoman.ttf')
     
     def setup_chinese_font(font_path):
         """专门设置中文字体"""
@@ -52,7 +52,8 @@ def setup_global_fonts():
                 # 验证字体是否加载成功
                 available_fonts = [f.name for f in fm.fontManager.ttflist]
                 if chinese_font_name in available_fonts:
-                    print(f"✅ 中文字体加载成功: {chinese_font_name}")
+                    # print(f"✅ 中文字体加载成功: {chinese_font_name}")
+                    print(f"✅ 中文字体加载成功: 标准宋体")
                     return True
                 else:
                     print(f"⚠️  中文字体 '{chinese_font_name}' 加载可能失败")
@@ -120,22 +121,20 @@ def setup_global_fonts():
     # plt.rcParams['savefig.dpi'] = 300
 
 
-def plot_diff(diff, epoch=None, filename=None):
+def plot_gaussian(data, filename=None):
     plt.figure(figsize=(8, 4), layout='constrained')
     # 使用seaborn的distplot，自动处理缩放
-    sns.histplot(diff.detach().cpu().numpy().flatten(), bins=100, alpha=0.5, label='diff', kde=False, stat='density')
-    # 用高斯分布拟合diff的分布
-    mu, std = norm.fit(diff.detach().cpu().numpy().flatten())
-    x = np.linspace(min(diff.detach().cpu().numpy().flatten()), max(diff.detach().cpu().numpy().flatten()), 1000)
+    sns.histplot(data.detach().cpu().numpy().flatten(), bins=100, alpha=0.5, label='data', kde=False, stat='density')
+    # 用高斯分布拟合data的分布
+    mu, std = norm.fit(data.detach().cpu().numpy().flatten())
+    x = np.linspace(min(data.detach().cpu().numpy().flatten()), max(data.detach().cpu().numpy().flatten()), 1000)
     p = norm.pdf(x, mu, std)
-    plt.plot(x, p, 'r-', linewidth=2, label=f'Diff gaussian fit: μ={mu:.6f}, σ={std:.6f}')
-    if epoch is not None:
-        plt.title(f'Reconstruction Difference Distribution - Epoch {epoch+1}')
-    else:
-        plt.title(f'Reconstruction Difference Distribution')
+    plt.plot(x, p, 'r-', linewidth=2, label=f'data gaussian fit: μ={mu:.6f}, σ={std:.6f}')
+    plt.title(f'Gaussian Distribution')
     plt.legend(loc='upper right')
     plt.grid(True, alpha=0.3)
-    plt.savefig(filename)
+    if filename:
+        plt.savefig(filename)
     plt.close()
 
 def plot_value_dist(pre, ori, epoch=None, filename=None):
@@ -242,37 +241,5 @@ def plot_heatmap(pre, ori, filename=None):
     # 自动调整布局，防止重叠
     plt.tight_layout()
 
-    plt.savefig(filename)
-    plt.close()
-
-def plot_box_violin(data, filename=None):
-    data = data.detach().flatten().cpu().numpy() if torch.is_tensor(data) else np.array(data)
-    fig, ax = plt.subplots(figsize=(6, 4))
-    
-    # 先绘制小提琴图（作为背景）
-    violin_parts = ax.violinplot(data, positions=[1], widths=0.6, 
-                                showmeans=False, showmedians=False, showextrema=False)
-    
-    # 自定义小提琴图样式
-    for pc in violin_parts['bodies']:
-        pc.set_facecolor('lightgreen')
-        pc.set_alpha(0.5)
-        pc.set_edgecolor('darkgreen')
-        pc.set_linewidth(1)
-    
-    # 再绘制箱线图（叠加在上面）
-    box = ax.boxplot(data, positions=[1], widths=0.3, patch_artist=True)
-    
-    # 自定义箱线图样式
-    box['boxes'][0].set_facecolor('lightblue')
-    box['boxes'][0].set_alpha(0.8)
-    box['medians'][0].set_color('red')
-    box['medians'][0].set_linewidth(2)
-    
-    # 隐藏x轴刻度（因为完全重叠）
-    ax.set_xticks([])
-    ax.set_title('Box and Violin', fontsize=14, fontweight='bold')
-    ax.grid(True, alpha=0.3)
-    
     plt.savefig(filename)
     plt.close()

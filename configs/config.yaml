@@ -18,24 +18,24 @@ diffusion:
   prediction_type: eps
   loss_type: MSELoss
 train:
-  batch_size: 64
+  batch_size: 128
   num_epochs: 100
-  learning_rate: 0.001
+  learning_rate: 0.0001
   weight_decay: 0.0001
   grad_clip: 1.0
-  gpu: 0
+  gpu: 1
   lr_scheduler: plateau
   warmup_steps: 1000
   exp_name: default_exp_name
 data:
   params_path: data/processed/params/
   conditions: data/processed/conditions/
-  checkpoint_params: exps/LinearWeightedMSELoss_1125_1302/checkpoints/best.pth
   data_dim: 2048
   num_rows: 128
   condition_dim: 512
   train_ratio: 0.9
 inference:
+  checkpoint_params: exps/LinearWeightedMSELoss_1125_1302/checkpoints/best.pth
   sampling_steps: 100  # DDIM采样步数
   eta: 0.0  # DDIM eta参数
   guidance_scale: 1.0  # 条件引导强度

@@ -74,100 +74,15 @@ def setup_logger(log_dir=None, level: int = logging.INFO, log_filename="train.lo
         fh.setFormatter(formatter)
         logger.addHandler(fh)
 
+def zscore(W):
+    """计算z-score"""
+    mean = W.mean()
+    std = W.std()
+    return (W - mean) / std, mean, std
 
-def visualize_samples(
-    samples: torch.Tensor,
-    title: str = "Generated Samples",
-    save_path: Optional[str] = None,
-    num_samples: int = 5
-):
-    """
-    可视化生成的样本
-    
-    Args:
-        samples: 样本张量，shape [N, D]
-        title: 图表标题
-        save_path: 保存路径
-        num_samples: 显示的样本数量
-    """
-    samples = samples.cpu().numpy()
-    num_samples = min(num_samples, samples.shape[0])
-    
-    fig, axes = plt.subplots(num_samples, 1, figsize=(15, 2 * num_samples))
-    
-    if num_samples == 1:
-        axes = [axes]
-    
-    for i in range(num_samples):
-        axes[i].plot(samples[i])
-        axes[i].set_title(f"Sample {i + 1}")
-        axes[i].set_xlabel("Dimension")
-        axes[i].set_ylabel("Value")
-        axes[i].grid(True, alpha=0.3)
-    
-    plt.suptitle(title)
-    plt.tight_layout()
-    
-    if save_path:
-        plt.savefig(save_path, dpi=300, bbox_inches='tight')
-        print(f"Saved visualization to {save_path}")
-    else:
-        plt.show()
-    
-    plt.close()
-
-
-def visualize_tensor(
-    tensor: torch.Tensor,
-    title: str = "Generated Tensor",
-    save_path: Optional[str] = None
-):
-    """
-    可视化R×2048矩阵
-    
-    Args:
-        tensor: 矩阵张量，shape [R, 2048]
-        title: 图表标题
-        save_path: 保存路径
-    """
-    tensor = tensor.cpu().numpy()
-    
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
-    
-    # 热力图
-    im = ax1.imshow(tensor, aspect='auto', cmap='viridis')
-    ax1.set_title("Tensor Heatmap")
-    ax1.set_xlabel("Column Index")
-    rows = tensor.shape[0]
-    ax1.set_ylabel(f"Row Index (0-{rows-1})")
-    plt.colorbar(im, ax=ax1)
-    
-    # 统计信息
-    ax2.hist(tensor.flatten(), bins=100, alpha=0.7, edgecolor='black')
-    ax2.set_title("Value Distribution")
-    ax2.set_xlabel("Value")
-    ax2.set_ylabel("Frequency")
-    ax2.grid(True, alpha=0.3)
-    
-    # 添加统计信息
-    stats_text = f"Mean: {tensor.mean():.4f}\n"
-    stats_text += f"Std: {tensor.std():.4f}\n"
-    stats_text += f"Min: {tensor.min():.4f}\n"
-    stats_text += f"Max: {tensor.max():.4f}"
-    ax2.text(0.02, 0.98, stats_text, transform=ax2.transAxes,
-             verticalalignment='top', bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
-    
-    plt.suptitle(title)
-    plt.tight_layout()
-    
-    if save_path:
-        plt.savefig(save_path, dpi=300, bbox_inches='tight')
-        print(f"Saved visualization to {save_path}")
-    else:
-        plt.show()
-    
-    plt.close()
-
+def inv_zscore(W, mean, std):
+    """逆z-score"""
+    return W * std + mean
 
 def compare_distributions(
     real_data: torch.Tensor,

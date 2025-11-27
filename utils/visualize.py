@@ -13,38 +13,112 @@ import matplotlib
 matplotlib.use('Agg')
 
 
-def setup_global_font():
-    """设置全局中文字体"""
-    font_path = os.path.expanduser('~/zxd/.local/share/fonts/SourceHanSansSC-Regular-2.otf')
+def setup_global_fonts():
+    """设置全局中文字体和英文字体"""
     
-    # 检查字体文件是否存在
-    if not os.path.exists(font_path):
-        logger.error(f"❌ 字体文件不存在: {font_path}")
-        # 尝试使用系统默认中文字体
-        system_fonts = ['SimHei', 'Microsoft YaHei', 'WenQuanYi Micro Hei', 'DejaVu Sans']
-        for font_name in system_fonts:
-            if font_name in [f.name for f in fm.fontManager.ttflist]:
-                plt.rcParams['font.family'] = font_name
-                logger.info(f"✅ 使用系统字体: {font_name}")
-                break
-        else:
-            logger.warning("⚠️  未找到合适的中文字体，可能显示乱码")
-    else:
-        # 添加字体到matplotlib
-        font_prop = fm.FontProperties(fname=font_path)
-        plt.rcParams['font.family'] = font_prop.get_name()
+    # 字体文件路径配置
+    chinese_font_path = os.path.expanduser('/home/zxd/zxd/.envs/SongTi.ttf')
+    english_font_path = os.path.expanduser('/home/zxd/zxd/.envs/TimesNewRoman.ttf')
+    
+    def setup_chinese_font(font_path):
+        """专门设置中文字体"""
+        print("🔤 正在设置中文字体...")
         
-        # 验证字体是否加载成功
-        if font_prop.get_name() in [f.name for f in fm.fontManager.ttflist]:
-            logger.info(f"✅ 字体加载成功: {font_prop.get_name()}")
+        # 检查中文字体文件是否存在
+        if not os.path.exists(font_path):
+            print(f"❌ 中文字体文件不存在: {font_path}")
+            # 尝试使用系统默认中文字体
+            chinese_system_fonts = ['SimHei', 'Microsoft YaHei', 'WenQuanYi Micro Hei', 
+                                'Noto Sans CJK SC', 'Source Han Sans SC', 'PingFang SC']
+            for font_name in chinese_system_fonts:
+                if font_name in [f.name for f in fm.fontManager.ttflist]:
+                    plt.rcParams['font.sans-serif'] = [font_name] + plt.rcParams['font.sans-serif']
+                    print(f"✅ 使用中文字体: {font_name}")
+                    return True
+            print("⚠️  未找到合适的中文字体，可能显示乱码")
+            return False
         else:
-            logger.warning("⚠️  字体加载可能失败，尝试注册字体")
-            fm.fontManager.addfont(font_path)
-            plt.rcParams['font.family'] = 'Source Han Sans SC'
+            try:
+                # 添加中文字体到matplotlib
+                font_prop = fm.FontProperties(fname=font_path)
+                chinese_font_name = font_prop.get_name()
+                
+                # 注册字体
+                fm.fontManager.addfont(font_path)
+                
+                # 设置中文字体优先级
+                plt.rcParams['font.sans-serif'] = [chinese_font_name] + plt.rcParams['font.sans-serif']
+                
+                # 验证字体是否加载成功
+                available_fonts = [f.name for f in fm.fontManager.ttflist]
+                if chinese_font_name in available_fonts:
+                    print(f"✅ 中文字体加载成功: {chinese_font_name}")
+                    return True
+                else:
+                    print(f"⚠️  中文字体 '{chinese_font_name}' 加载可能失败")
+                    return False
+                    
+            except Exception as e:
+                print(f"❌ 中文字体设置出错: {e}")
+                return False
+
+    def setup_english_font(font_path):
+        """专门设置英文字体"""
+        print("🔤 正在设置英文字体...")
+        
+        # 检查英文字体文件是否存在
+        if not os.path.exists(font_path):
+            print(f"❌ 英文字体文件不存在: {font_path}")
+            # 使用常见的优质英文字体
+            english_system_fonts = ['DejaVu Sans', 'Liberation Sans', 'Arial', 
+                                    'Helvetica', 'Calibri', 'Segoe UI']
+            for font_name in english_system_fonts:
+                if font_name in [f.name for f in fm.fontManager.ttflist]:
+                    plt.rcParams['font.family'] = [font_name] + plt.rcParams['font.family']
+                    print(f"✅ 使用英文字体: {font_name}")
+                    return True
+            print("⚠️  未找到合适的英文字体，将使用默认字体")
+            return False
+        else:
+            try:
+                # 添加英文字体到matplotlib
+                font_prop = fm.FontProperties(fname=font_path)
+                english_font_name = font_prop.get_name()
+                
+                # 注册字体
+                fm.fontManager.addfont(font_path)
+                
+                # 设置英文字体（主要用于非中文文本）
+                current_family = plt.rcParams['font.family']
+                if isinstance(current_family, str):
+                    current_family = [current_family]
+                plt.rcParams['font.family'] = [english_font_name] + current_family
+                
+                # 验证字体是否加载成功
+                available_fonts = [f.name for f in fm.fontManager.ttflist]
+                if english_font_name in available_fonts:
+                    print(f"✅ 英文字体加载成功: {english_font_name}")
+                    return True
+                else:
+                    print(f"⚠️  英文字体 '{english_font_name}' 加载可能失败")
+                    return False
+                    
+            except Exception as e:
+                print(f"❌ 英文字体设置出错: {e}")
+                return False
+
+    # 设置中文字体
+    setup_chinese_font(chinese_font_path)
+    
+    # 设置英文字体
+    setup_english_font(english_font_path)
     
     # 设置其他全局字体参数
     plt.rcParams['font.size'] = 12
     plt.rcParams['axes.unicode_minus'] = False  # 正确显示负号
+    # plt.rcParams['figure.dpi'] = 100
+    # plt.rcParams['savefig.dpi'] = 300
+
 
 def plot_diff(diff, epoch=None, filename=None):
     plt.figure(figsize=(8, 4), layout='constrained')

@@ -103,7 +103,12 @@ class Trainer:
             condition = batch['condition'].to(self.device)
             
             # 前向传播, is_plot仅在最后一个batch时为True
-            loss, metrics = self.model.compute_loss(x_start, row_ids, condition, tag=f'train_{epoch}' if batch_idx == len(self.train_loader) - 1 else None)
+            loss, metrics = self.model.compute_loss(
+                x_start, 
+                row_ids, 
+                condition, 
+                tag=f'train_{epoch}' if batch_idx == len(self.train_loader) - 1 else None
+            )
             
             # 反向传播
             self.optimizer.zero_grad()
@@ -144,20 +149,23 @@ class Trainer:
         """验证"""
         self.model.eval()
         val_loss = 0.0
-        
-        for batch in tqdm(self.val_loader, desc=f"Validation"):
+        for batch_idx, batch in enumerate(tqdm(self.val_loader, desc=f"Validation")):
             x_start = batch['data'].to(self.device)
             row_ids = batch['row_id'].to(self.device)
             condition = batch['condition'].to(self.device)
             
-            loss, metrics = self.model.compute_loss(x_start, row_ids, condition, tag=f'val_{epoch}')
+            loss, metrics = self.model.compute_loss(
+                x_start,
+                row_ids,
+                condition,
+                tag=f'val_{epoch}' if batch_idx == len(self.val_loader) - 1 else None
+            )
             val_loss += loss.item()
             
             # 记录指标
             self.writer.add_scalar('val/loss', loss.item(), self.global_step)        
             for k, v in metrics.items():
                 self.writer.add_scalar(f'val/{k}', v, self.global_step)
-        
         avg_val_loss = val_loss / len(self.val_loader)
         logger.info(f"Epoch {epoch} - Val Loss: {avg_val_loss:.4f}")
         

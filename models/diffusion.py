@@ -13,7 +13,7 @@ import torch.nn.functional as F
 import numpy as np
 from typing import Optional, Tuple, Dict
 from enum import Enum
-from torchmetrics.functional import cosine_similarity
+# from torchmetrics.functional import cosine_similarity
 
 from utils.visualize import plot_asymmetric_violin, plot_heatmap
 from models.losses import load_loss_fn
@@ -251,16 +251,18 @@ class DiffusionModel(nn.Module):
             target = sqrt_alpha_prod * noise - sqrt_one_minus_alpha_prod * x_start
         
         if tag:
-            plot_asymmetric_violin(
-                model_output, target,
-                labels=["model_output", "target"],
-                title=f"{tag} {self.prediction_type}",
-                filename=f"{self.result_dir}/violin/{tag}.png"
-            )
-            plot_heatmap(
-                model_output, target,
-                filename=f"{self.result_dir}/heatmap/{tag}.png"
-            )
+            epoch = int(tag.split("_")[1])
+            if epoch % 10 == 0 or epoch == 1:
+                plot_asymmetric_violin(
+                    model_output, target,
+                    labels=["model_output", "target"],
+                    title=f"{tag} {self.prediction_type}",
+                    filename=f"{self.result_dir}/violin/{tag}.png"
+                )
+                plot_heatmap(
+                    model_output, target,
+                    filename=f"{self.result_dir}/heatmap/{tag}.png"
+                )
         
         # 计算MSE损失
         loss = self.loss_fn(model_output, target)
@@ -269,7 +271,8 @@ class DiffusionModel(nn.Module):
         metrics = {
             'loss': loss.item(),
             'mse': F.mse_loss(model_output, target).item(),
-            'cosine_similarity': cosine_similarity(model_output, target).item()
+            'mae': F.l1_loss(model_output, target).item(),
+            # 'cosine_similarity': cosine_similarity(model_output, target).item()
         }
         
         return loss, metrics

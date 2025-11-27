@@ -1,6 +1,9 @@
-export CUDA_VISIBLE_DEVICES=2
-export PYTHONPATH=$(pwd)
+#!/bin/bash
+export PYTHONPATH=$PYTHONPATH:$(pwd)
 
-python main.py \
-    --cfg configs/inference.yaml \
-    --mode inference
+msg=${1:-""}
+
+python -u main.py \
+        --cfg configs/config.yaml \
+        --mode inference \
+        --msg "${msg}"

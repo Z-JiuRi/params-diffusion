@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 from typing import Dict, List, Optional
 import os
 import yaml
+from pathlib import Path
 from omegaconf import OmegaConf
 import random
 
@@ -27,9 +28,8 @@ def load_cfg(cfg_path:str):
 
 
 def save_cfg(cfg, cfg_path):
-    """保存配置文件"""
-    with open(cfg_path, 'w') as f:
-        yaml.dump(cfg, f, default_flow_style=False)
+    """保存配置文件 - 使用 OmegaConf 原生方法"""
+    OmegaConf.save(config=cfg, f=cfg_path)
     logger.info(f"配置文件已保存至 {cfg_path}")
 
 
@@ -42,13 +42,38 @@ def setup_seed(seed: int = 42):
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
-def setup_logger(level: int = logging.INFO):
-    """设置日志配置"""    
-    logging.basicConfig(
-        level=level,
-        format=('[%(asctime)s|%(name)s]- %(message)s'),
+def setup_logger(log_dir=None, level: int = logging.INFO, log_filename="train.log"):
+    """更灵活的日志设置函数"""
+    
+    logger = logging.getLogger()
+    # 清除现有处理器
+    for handler in logger.handlers[:]:
+        logger.removeHandler(handler)
+    
+    logger.setLevel(level)
+    
+    # 格式化器
+    formatter = logging.Formatter(
+        '[%(asctime)s|%(name)s]- %(message)s',
         datefmt='%m-%d %H:%M:%S'
     )
+    
+    # 控制台处理器
+    ch = logging.StreamHandler()
+    ch.setLevel(level)
+    ch.setFormatter(formatter)
+    logger.addHandler(ch)
+    
+    # 文件处理器（可选）
+    if log_dir is not None:
+        log_dir = Path(log_dir)
+        log_dir.mkdir(parents=True, exist_ok=True)
+        
+        fh = logging.FileHandler(log_dir / log_filename)
+        fh.setLevel(level)
+        fh.setFormatter(formatter)
+        logger.addHandler(fh)
+
 
 def visualize_samples(
     samples: torch.Tensor,

@@ -137,7 +137,7 @@ def plot_gaussian(data, filename=None):
         plt.savefig(filename)
     plt.close()
 
-def plot_value_dist(pre, ori, epoch=None, filename=None):
+def plot_value_dist(pre, ori, filename=None):
     plt.figure(figsize=(8, 4))
     # 使用seaborn绘制原始数据和重建数据的分布
     sns.histplot(ori.detach().cpu().numpy().flatten(), bins=100, alpha=0.5, label='Original', stat='density', color='blue')
@@ -154,13 +154,11 @@ def plot_value_dist(pre, ori, epoch=None, filename=None):
     mu_recon, std_recon = norm.fit(pre.detach().cpu().numpy().flatten())
     p_recon = norm.pdf(x, mu_recon, std_recon)
     plt.plot(x, p_recon, 'r', linewidth=2, label=f'Reconstructed Fit: μ={mu_recon:.2f}, σ={std_recon:.2f}')
-    if epoch is not None:
-        plt.title(f'Value Distribution - Epoch {epoch+1}')
-    else:
-        plt.title(f'Value Distribution')
+    plt.title(f'Value Distribution')
     plt.legend(loc='upper right')
     plt.grid(True, alpha=0.3)
-    plt.savefig(filename)
+    if filename:
+        plt.savefig(filename)
     plt.close()
 
 def plot_asymmetric_violin(pre, ori, labels=None, colors=None, title=None, filename=None):
@@ -224,22 +222,28 @@ def plot_asymmetric_violin(pre, ori, labels=None, colors=None, title=None, filen
     plt.close()
 
 def plot_heatmap(pre, ori, filename=None):
-    fig, axs = plt.subplots(3, 1, figsize=(20, 10))  # 2行1列，适合上下排列
+    fig, axs = plt.subplots(3, 1, figsize=(20, 10))
 
-    im1 = axs[0].imshow(pre.detach().cpu(), aspect='auto', cmap='seismic')
-    fig.colorbar(im1, ax=axs[0])  # 为上方子图添加颜色条
-    axs[0].set_title('pre')  # 设置上方子图标题
+    pre_data = pre.detach().cpu()
+    ori_data = ori.detach().cpu()
+    diff_data = pre_data - ori_data
 
-    im2 = axs[1].imshow(ori.detach().cpu(), aspect='auto', cmap='seismic')
-    fig.colorbar(im2, ax=axs[1])  # 为下方子图添加颜色条
-    axs[1].set_title('ori')  # 设置下方子图标题
+    # 为每个子图设置独立的对称颜色范围
+    im1 = axs[0].imshow(pre_data, aspect='auto', cmap='seismic', 
+                        vmin=-pre_data.abs().max(), vmax=pre_data.abs().max())
+    fig.colorbar(im1, ax=axs[0])
+    axs[0].set_title('pre')
 
-    im3 = axs[2].imshow(pre.detach().cpu()-ori.cpu(), aspect='auto', cmap='seismic')
-    fig.colorbar(im3, ax=axs[2])  # 为下方子图添加颜色条
-    axs[2].set_title('diff')  # 设置下方子图标题
+    im2 = axs[1].imshow(ori_data, aspect='auto', cmap='seismic', 
+                        vmin=-ori_data.abs().max(), vmax=ori_data.abs().max())
+    fig.colorbar(im2, ax=axs[1])
+    axs[1].set_title('ori')
 
-    # 自动调整布局，防止重叠
+    im3 = axs[2].imshow(diff_data, aspect='auto', cmap='seismic', 
+                        vmin=-diff_data.abs().max(), vmax=diff_data.abs().max())
+    fig.colorbar(im3, ax=axs[2])
+    axs[2].set_title('diff')
+
     plt.tight_layout()
-
     plt.savefig(filename)
     plt.close()

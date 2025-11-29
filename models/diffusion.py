@@ -15,7 +15,7 @@ from typing import Optional, Tuple, Dict
 from enum import Enum
 # from torchmetrics.functional import cosine_similarity
 
-from utils.visualize import plot_asymmetric_violin, plot_heatmap
+from utils.visualize import plot_asymmetric_violin, plot_heatmap, plot_gaussian, plot_value_dist
 from models.losses import load_loss_fn
 
 class PredictionType(Enum):
@@ -262,6 +262,14 @@ class DiffusionModel(nn.Module):
                 plot_heatmap(
                     model_output, target,
                     filename=f"{self.result_dir}/heatmap/{tag}.png"
+                )
+                plot_gaussian(
+                    model_output - target,
+                    filename=f"{self.result_dir}/diff/{tag}.png"
+                )
+                plot_value_dist(
+                    model_output, target,
+                    filename=f"{self.result_dir}/dist/{tag}.png"
                 )
         
         # 计算MSE损失

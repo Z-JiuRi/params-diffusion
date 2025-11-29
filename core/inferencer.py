@@ -1,3 +1,4 @@
+from models.transformer import DiffusionTransformer
 """
 推理模块
 功能：
@@ -35,33 +36,50 @@ class Inferencer:
         self.cfg = cfg
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         
-        self.model_params = self._load_model(self.cfg.data.checkpoint_params)
+        self.model_params = self._load_model(self.cfg.inference.checkpoint_params)
         self.model_params.eval()
         
         logger.info("Model loaded successfully!")
     
     def _load_model(self, checkpoint_path: str) -> DiffusionModel:
         """加载模型"""
-        unet = UNet1D(
-            data_dim=       self.cfg.data.data_dim,
-            hidden_dims=    self.cfg.unet.hidden_dims,
-            time_emb_dim=   self.cfg.unet.time_emb_dim,
-            num_rows=       self.cfg.data.num_rows,
-            row_emb_dim=    self.cfg.unet.row_emb_dim,
-            condition_dim=  self.cfg.data.condition_dim,
-            fusion_type=    self.cfg.unet.fusion_type,
-            num_res_blocks= self.cfg.unet.num_res_blocks,
-            dropout=        self.cfg.unet.dropout
-        )
+        if getattr(self.cfg, 'unet', None) is not None:
+            model = UNet1D(
+                data_dim=       self.cfg.data.data_dim,
+                hidden_dims=    self.cfg.unet.hidden_dims,
+                time_emb_dim=   self.cfg.unet.time_emb_dim,
+                num_rows=       self.cfg.data.num_rows,
+                row_emb_dim=    self.cfg.unet.row_emb_dim,
+                condition_dim=  self.cfg.data.condition_dim,
+                fusion_type=    self.cfg.diffusion.fusion_type,
+                num_res_blocks= self.cfg.unet.num_res_blocks,
+                dropout=        self.cfg.unet.dropout
+            )
+        elif getattr(self.cfg, 'transformer', None) is not None:
+            model = DiffusionTransformer(
+                data_dim=       self.cfg.data.data_dim,
+                hidden_dim=     self.cfg.transformer.hidden_dim,
+                num_layers=     self.cfg.transformer.num_layers,
+                num_heads=      self.cfg.transformer.num_heads,
+                mlp_ratio=      self.cfg.transformer.mlp_ratio,
+                time_emb_dim=   self.cfg.transformer.time_emb_dim,
+                num_rows=       self.cfg.data.num_rows,
+                row_emb_dim=    self.cfg.transformer.row_emb_dim,
+                condition_dim=  self.cfg.data.condition_dim,
+                fusion_type=    self.cfg.diffusion.fusion_type,
+                dropout=        self.cfg.transformer.dropout,
+                patch_size=     self.cfg.transformer.patch_size,
+                use_adaln=      self.cfg.transformer.use_adaln
+            )
         
         diffusion_model = DiffusionModel(
-            model=          unet,
+            model=          model,
             num_timesteps=  self.cfg.diffusion.num_timesteps,
             beta_start=     self.cfg.diffusion.beta_start,
             beta_end=       self.cfg.diffusion.beta_end,
             beta_schedule=  self.cfg.diffusion.beta_schedule,
             prediction_type=self.cfg.diffusion.prediction_type,
-            result_dir=     self.cfg.data.result_dir,
+            result_dir=     self.cfg.inference.result_dir,
             loss_type=      self.cfg.diffusion.loss_type
         )
         

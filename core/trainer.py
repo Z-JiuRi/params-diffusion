@@ -17,6 +17,7 @@ from tqdm import tqdm
 from typing import Dict, Optional
 
 from models.unet import UNet1D
+from models.transformer import DiffusionTransformer
 from models.diffusion import DiffusionModel
 logger = logging.getLogger(__name__)
 
@@ -249,28 +250,45 @@ class Trainer:
 
 def create_model(cfg: Dict) -> DiffusionModel:
     """创建扩散模型"""
-    # 创建UNet
-    unet = UNet1D(
+    if getattr(cfg, 'transformer', None) is not None:
+        # 创建Transformer
+        model = DiffusionTransformer(
+            data_dim=cfg.data.data_dim,
+            hidden_dim=cfg.transformer.hidden_dim,
+            num_layers=cfg.transformer.num_layers,
+            num_heads=cfg.transformer.num_heads,
+            mlp_ratio=cfg.transformer.mlp_ratio,
+            time_emb_dim=cfg.transformer.time_emb_dim,
+            num_rows=cfg.data.num_rows,
+            row_emb_dim=cfg.transformer.row_emb_dim,
+            condition_dim=cfg.data.condition_dim,
+            fusion_type=cfg.diffusion.fusion_type,
+            dropout=cfg.transformer.dropout,
+            patch_size=cfg.transformer.patch_size,
+            use_adaln=cfg.transformer.use_adaln
+        )
+    elif getattr(cfg, 'unet', None) is not None:
+        model = UNet1D(
         data_dim=       cfg.data.data_dim,
         hidden_dims=    cfg.unet.hidden_dims,
         time_emb_dim=   cfg.unet.time_emb_dim,
         num_rows=       cfg.data.num_rows,
         row_emb_dim=    cfg.unet.row_emb_dim,
         condition_dim=  cfg.data.condition_dim,
-        fusion_type=    cfg.unet.fusion_type,
+        fusion_type=    cfg.diffusion.fusion_type,
         num_res_blocks= cfg.unet.num_res_blocks,
         dropout=        cfg.unet.dropout
     )
     
     # 创建扩散模型
     diffusion_model = DiffusionModel(
-        model=          unet,
+        model=          model,
         num_timesteps=  cfg.diffusion.num_timesteps,
         beta_start=     cfg.diffusion.beta_start,
         beta_end=       cfg.diffusion.beta_end,
         beta_schedule=  cfg.diffusion.beta_schedule,
         prediction_type=cfg.diffusion.prediction_type,
-        result_dir=     f'exps/{cfg.train.exp_name}/results',
+        result_dir=     f'{cfg.train.exp_name}/results',
         loss_type=      cfg.diffusion.loss_type
     )
     

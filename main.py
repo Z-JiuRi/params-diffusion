@@ -26,15 +26,18 @@ if __name__ == "__main__":
 #============================================================
     cfg = load_cfg(args.cfg)
     
-    exp_name = f'{cfg.diffusion.loss_type}_{cfg.diffusion.prediction_type}_{cfg.unet.fusion_type}_{time.strftime("%m%d%H%M", time.localtime())}'
-    cfg.train.exp_name = exp_name
-    exp_dir = Path(f"exps/{cfg.train.exp_name}")
+    exp_name = f'{cfg.diffusion.fusion_type}_{time.strftime("%m%d%H%M", time.localtime())}'
+    exp_dir = Path(f"exps/{cfg.diffusion.prediction_type}/{cfg.diffusion.loss_type}/{exp_name}")
+    cfg.train.exp_name = str(exp_dir)
+
     exp_dir.mkdir(parents=True, exist_ok=True)
     logs_dir = exp_dir / "logs"
     logs_dir.mkdir(parents=True, exist_ok=True)
     results_dir = exp_dir / "results"
     (results_dir / "violin").mkdir(parents=True, exist_ok=True)
     (results_dir / "heatmap").mkdir(parents=True, exist_ok=True)
+    (results_dir / "diff").mkdir(parents=True, exist_ok=True)
+    (results_dir / "dist").mkdir(parents=True, exist_ok=True)
     checkpoints_dir = exp_dir / "checkpoints"
     checkpoints_dir.mkdir(parents=True, exist_ok=True)
     
@@ -70,11 +73,12 @@ if __name__ == "__main__":
     elif args.mode == 'inference':
         inferencer = Inferencer(cfg)
         
-        condition_paths = os.listdir(cfg.data.conditions)
-        
+        condition_paths = os.listdir(cfg.inference.conditions)
+        inference_results_dir = Path(f"exps/{cfg.inference.result_dir}_{time.strftime('%m%d%H%M', time.localtime())}")
+        inference_results_dir.mkdir(parents=True, exist_ok=True)        
         for condition_path in condition_paths:
             data_id = condition_path[:5]
-            condition_path = os.path.join(cfg.data.conditions, condition_path)
+            condition_path = os.path.join(cfg.inference.conditions, condition_path)
         
             logger.info(f"Loading condition from {condition_path}")
             condition = load_condition(condition_path, device)
@@ -86,9 +90,9 @@ if __name__ == "__main__":
                 num_inference_steps=cfg.inference.sampling_steps,
                 eta=cfg.inference.eta,
             )
-            inference_results_dir = Path(f"exps/{cfg.inference.result_dir}_{time.strftime('%m%d%H%M', time.localtime())}")
-            inference_results_dir.mkdir(parents=True, exist_ok=True)
+
             generated_params_path = inference_results_dir / f"generated_{data_id}.pth"
+            save_cfg(cfg, inference_results_dir / "config.yaml")
             
             torch.save(matrices['params'].cpu(), generated_params_path)
             

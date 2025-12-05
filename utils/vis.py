@@ -7,11 +7,12 @@ from scipy.stats import norm
 import numpy as np
 import pandas as pd
 import matplotlib.font_manager as fm
-import logging
-logger = logging.getLogger(__name__)
+
 import matplotlib
 matplotlib.use('Agg')
 
+import logging
+logger = logging.getLogger(__name__)
 
 def setup_global_fonts():
     """设置全局中文字体和英文字体"""
@@ -122,7 +123,7 @@ def setup_global_fonts():
 
 
 def plot_gaussian(data, filename=None):
-    plt.figure(figsize=(8, 4), layout='constrained')
+    plt.figure(figsize=(10, 6), layout='constrained')
     # 使用seaborn的distplot，自动处理缩放
     sns.histplot(data.detach().cpu().numpy().flatten(), bins=100, alpha=0.5, label='data', kde=False, stat='density')
     # 用高斯分布拟合data的分布
@@ -137,8 +138,8 @@ def plot_gaussian(data, filename=None):
         plt.savefig(filename)
     plt.close()
 
-def plot_value_dist(pre, ori, filename=None):
-    plt.figure(figsize=(8, 4))
+def plot_histogram(pre, ori, title='Value Distribution Histogram', filename=None):
+    plt.figure(figsize=(10, 6), layout='constrained', dpi=100)
     # 使用seaborn绘制原始数据和重建数据的分布
     sns.histplot(ori.detach().cpu().numpy().flatten(), bins=100, alpha=0.5, label='Original', stat='density', color='blue')
     sns.histplot(pre.detach().cpu().numpy().flatten(), bins=100, alpha=0.5, label='Reconstructed', stat='density', color='orange')
@@ -154,7 +155,7 @@ def plot_value_dist(pre, ori, filename=None):
     mu_recon, std_recon = norm.fit(pre.detach().cpu().numpy().flatten())
     p_recon = norm.pdf(x, mu_recon, std_recon)
     plt.plot(x, p_recon, 'r', linewidth=2, label=f'Reconstructed Fit: μ={mu_recon:.2f}, σ={std_recon:.2f}')
-    plt.title(f'Value Distribution')
+    plt.title(title)
     plt.legend(loc='upper right')
     plt.grid(True, alpha=0.3)
     if filename:
@@ -188,7 +189,7 @@ def plot_asymmetric_violin(pre, ori, labels=None, colors=None, title=None, filen
     })
     
     # 创建图形
-    plt.figure(figsize=(8, 4))
+    plt.figure(figsize=(10, 6))
     
     # 绘制小提琴图 - 使用split=True创建不对称效果
     ax = sns.violinplot(
@@ -217,15 +218,20 @@ def plot_asymmetric_violin(pre, ori, labels=None, colors=None, title=None, filen
     plt.text(0.02, 0.98, stats_text, transform=ax.transAxes, 
              verticalalignment='top', fontsize=10,
              bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.8))
-    
-    plt.savefig(filename)
+    if filename:
+        plt.savefig(filename)
     plt.close()
 
 def plot_heatmap(pre, ori, filename=None):
-    fig, axs = plt.subplots(3, 1, figsize=(20, 10))
+    fig, axs = plt.subplots(3, 1, figsize=(20, 10), dpi=100)
 
-    pre_data = pre.detach().cpu()
-    ori_data = ori.detach().cpu()
+    pre_data = pre.detach().T.cpu()
+    ori_data = ori.detach().T.cpu()
+    
+    if pre.dim() == 3:
+        pre_data = pre_data.squeeze()
+        ori_data = ori_data.squeeze()
+    
     diff_data = pre_data - ori_data
 
     # 为每个子图设置独立的对称颜色范围
@@ -245,5 +251,6 @@ def plot_heatmap(pre, ori, filename=None):
     axs[2].set_title('diff')
 
     plt.tight_layout()
-    plt.savefig(filename)
+    if filename:
+        plt.savefig(filename)
     plt.close()

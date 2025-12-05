@@ -1,0 +1,60 @@
+data:
+  linear1_dir: data/params/linear1
+  linear2_dir: data/params/linear2
+  external_cond_dir: data/conditions
+  tensor_size: 64
+  num_layers: 2
+  num_rows: 64
+  device: cuda
+  seed: 42
+model:
+  pos_embedding:
+    type: learnable
+    embed_dim: 64
+  condition:
+    input_dim: 512
+    hidden_dim: 1024
+    output_dim: 64
+  fusion_type: film
+  fused_cond_dim: 128
+  unet:
+    dim: 64
+    layer_channels:
+    - 64
+    - 128
+    - 256
+    - 512
+    init_ch: 1
+    final_ch: 1
+    self_condition: true
+    num_res_blocks: 2
+    attention_resolutions:
+    - 16
+    dropout: 0.1
+    use_scale_shift_norm: true
+diffusion:
+  timesteps: 1000
+  beta_schedule: cosine
+  beta_start: 0.0001
+  beta_end: 0.02
+  prediction_type: x
+  loss_type: mse
+train:
+  exp_dir: exps/exp10
+  gpu: 2
+  batch_size: 1024
+  learning_rate: 5e-4
+  scheduler: warmup_cosine
+  weight_decay: 1.0e-06
+  val_ratio: 0.1
+  num_epochs: 10000
+  save_interval: 50
+  log_interval: 10
+  gradient_clip: 1.0
+  ema_decay: 0.9999
+  warmup_steps: 1000
+sampling:
+  num_samples: 10
+  ddim_steps: 50
+  eta: 0.0
+

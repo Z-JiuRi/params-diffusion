@@ -1,6 +1,14 @@
-# 忽略 data 和 exps 文件夹（仅根目录）
-/data/
-/exps/
+# 排除所有 exps 文件夹（无论在哪级目录）
+**/exps/
 
-# 忽略所有层级的 __pycache__ 文件夹
-__pycache__/
+**/justest/
+
+
+# 排除所有 .pth 文件
+**/*.pth
+
+# 排除所有 .pyc 文件
+**/*.pyc
+
+# 排除所有 __pycache__ 文件夹
+**/__pycache__/
